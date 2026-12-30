@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ANORA: Noc w Brighton &amp; Vegas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0b0610;
+            --bg-secondary: #160c20;
+            --text-primary: #fdf2f8;
+            --text-muted: #d8b4c8;
+            --accent-pink: #ff2a85;
+            --accent-gold: #ffd166;
+            --accent-cyan: #00f0ff;
+            --card-bg: rgba(22, 12, 32, 0.88);
+            --card-border: rgba(255, 42, 133, 0.45);
+            --shadow-neon: 0 0 25px rgba(255, 42, 133, 0.35);
+        }
+
+        html.light {
+            --bg-primary: #fdf6ec;
+            --bg-secondary: #f5e6d3;
+            --text-primary: #1f1224;
+            --text-muted: #6e4e63;
+            --accent-pink: #d61a69;
+            --accent-gold: #c98a00;
+            --accent-cyan: #008b99;
+            --card-bg: rgba(255, 250, 242, 0.92);
+            --card-border: rgba(214, 26, 105, 0.35);
+            --shadow-neon: 0 10px 30px rgba(214, 26, 105, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .neon-title {
+            text-shadow: 0 0 12px rgba(255, 42, 133, 0.8), 0 0 28px rgba(255, 209, 102, 0.45);
+        }
+
+        html.light .neon-title {
+            text-shadow: 0 2px 10px rgba(214, 26, 105, 0.25);
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--shadow-neon);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff2a85 0%, #c81d77 50%, #ff8c00 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 6px 20px rgba(255, 42, 133, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+            box-shadow: 0 10px 26px rgba(255, 42, 133, 0.55);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--card-border);
+            transition: transform 0.15s ease, background-color 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent-gold);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .hud-pill {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Animacja pulsowania dla kombo i alertów */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-pulse-glow {
+            animation: pulseGlow 0.9s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Górny pasek narzędzi / HUD -->
+    <header class="w-full px-3 py-2 flex items-center justify-between gap-2 z-20 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xl sm:text-2xl" aria-hidden="true">💍</span>
+            <div class="leading-tight truncate">
+                <div class="font-black text-sm sm:text-base tracking-wide truncate" style="color: var(--accent-pink);">
+                    ANORA
+                </div>
+                <div id="stageBadge" class="text-[10px] sm:text-xs font-semibold truncate" style="color: var(--text-muted);">
+                    Noc w Brighton &amp; Vegas
+                </div>
+            </div>
+        </div>
+
+        <!-- Statystyki podczas gry -->
+        <div id="hudStats" class="hidden items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-bold">
+            <div class="hud-pill px-2.5 py-1 rounded-full flex items-center gap-1" title="Punkty">
+                <span>💵</span>
+                <span id="scoreVal">0</span>
+            </div>
+            <div id="comboPill" class="hud-pill px-2.5 py-1 rounded-full hidden sm:flex items-center gap-1" style="color: var(--accent-gold);" title="Mnożnik">
+                <span>🔥</span>
+                <span id="comboVal">x1</span>
+            </div>
+            <div class="hud-pill px-2.5 py-1 rounded-full flex items-center gap-1" id="livesVal" title="Życia">
+                💍💍💍
+            </div>
+        </div>
+
+        <!-- Kontrolki audio, motywu i informacji -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="musicToggleBtn" class="btn-secondary p-2 rounded-xl text-sm flex items-center justify-center w-9 h-9" title="Włącz / wyłącz muzykę" aria-label="Włącz lub wyłącz muzykę">
+                <span id="musicIcon">🎵</span>
+            </button>
+            <button id="sfxToggleBtn" class="btn-secondary p-2 rounded-xl text-sm flex items-center justify-center w-9 h-9" title="Włącz / wyłącz efekty dźwiękowe" aria-label="Włącz lub wyłącz efekty dźwiękowe">
+                <span id="sfxIcon">🔊</span>
+            </button>
+            <button id="themeToggleBtn" class="btn-secondary p-2 rounded-xl text-sm flex items-center justify-center w-9 h-9" title="Tryb ciemny / jasny" aria-label="Przełącz tryb ciemny lub jasny">
+                <span id="themeIcon">🌙</span>
+            </button>
+            <button id="infoBtn" class="btn-secondary p-2 rounded-xl text-sm flex items-center justify-center w-9 h-9" title="O grze i autorze" aria-label="Informacje o grze i autorze">
+                <span>ℹ️</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Główny kontener gry (Canvas) -->
+    <main class="relative flex-1 w-full overflow-hidden">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Pasek postępu etapu na górze Canvasu -->
+        <div id="stageProgressContainer" class="hidden absolute top-2 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-10 pointer-events-none">
+            <div class="flex justify-between text-[11px] font-bold mb-1 px-1 drop-shadow">
+                <span id="stageNameDisplay" style="color: var(--accent-gold);">Etap 1: Klub w Brooklynie</span>
+                <span id="stagePercentDisplay">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden bg-black/40 border border-white/20">
+                <div id="stageProgressBar" class="h-full w-0 transition-all duration-150" style="background: linear-gradient(90deg, #ff2a85, #ffd166, #00f0ff);"></div>
+            </div>
+        </div>
+
+        <!-- Menu główne -->
+        <div id="startScreen" class="absolute inset-0 z-30 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
+                <div class="text-xs font-extrabold uppercase tracking-[0.2em] px-3 py-1 rounded-full border" style="border-color: var(--accent-gold); color: var(--accent-gold);">
+                    Arcade Rush • 2024 Vibes
+                </div>
+                <div>
+                    <h1 class="font-display italic font-bold text-4xl sm:text-5xl neon-title" style="color: var(--accent-pink);">
+                        ANORA
+                    </h1>
+                    <p class="text-sm sm:text-base font-semibold mt-1" style="color: var(--text-muted);">
+                        Noc w Brighton &amp; Vegas
+                    </p>
+                </div>
+
+                <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-primary);">
+                    Zbieraj napiwki 💵, szampana 🍾 i pierścionki 💍, uciekając przed ochroną, paparazzi oraz ludźmi oligarchy!
+                </p>
+
+                <div class="grid grid-cols-3 gap-2 w-full text-[11px] sm:text-xs font-semibold">
+                    <div class="rounded-2xl p-2 border border-white/10 bg-black/20">
+                        <div class="text-lg">🍸</div>
+                        <div>1. Brooklyn</div>
+                    </div>
+                    <div class="rounded-2xl p-2 border border-white/10 bg-black/20">
+                        <div class="text-lg">💎</div>
+                        <div>2. Vegas</div>
+                    </div>
+                    <div class="rounded-2xl p-2 border border-white/10 bg-black/20">
+                        <div class="text-lg">❄️</div>
+                        <div>3. Pościg</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col w-full gap-2.5 mt-1">
+                    <button id="startBtn" class="btn-primary w-full py-3.5 px-6 rounded-2xl font-black text-base sm:text-lg tracking-wide cursor-pointer">
+                        ZAGRAJ TERAZ
+                    </button>
+                    <div class="flex items-center justify-between text-xs px-1" style="color: var(--text-muted);">
+                        <span>🏆 Rekord: <strong id="highScoreMenu" style="color: var(--accent-gold);">0</strong></span>
+                        <span>📱 Dotyk / ⌨️ Strzałki</span>
+                    </div>
+                </div>
+
+                <!-- Informacja o autorze w menu głównym -->
+                <div class="pt-3 mt-1 border-t border-white/15 w-full text-xs" style="color: var(--text-muted);">
+                    Autor:
+                    <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="font-bold underline decoration-pink-500/70 underline-offset-2 hover:opacity-80" style="color: var(--accent-pink);">
+                        Damian Kita
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal „Wybór Ani” (decyzja ryzyko/nagroda) -->
+        <div id="choiceModal" class="hidden absolute inset-0 z-40 items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl p-5 sm:p-6 max-w-sm w-full text-center flex flex-col gap-3">
+                <div class="text-xs font-extrabold uppercase tracking-widest" style="color: var(--accent-gold);">
+                    ⚡ Wybór Ani!
+                </div>
+                <h2 id="choiceTitle" class="font-display text-xl sm:text-2xl font-bold">
+                    Szybka decyzja!
+                </h2>
+                <p id="choiceDesc" class="text-xs sm:text-sm" style="color: var(--text-muted);">
+                    Co robisz?
+                </p>
+                <div class="flex flex-col gap-2.5 mt-2">
+                    <button id="choiceBtnA" class="btn-primary py-3 px-4 rounded-2xl font-bold text-sm cursor-pointer">
+                        Opcja A
+                    </button>
+                    <button id="choiceBtnB" class="btn-secondary py-3 px-4 rounded-2xl font-bold text-sm cursor-pointer">
+                        Opcja B
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ekran końca gry / wygranej -->
+        <div id="gameOverScreen" class="hidden absolute inset-0 z-30 items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
+                <div id="endEmoji" class="text-5xl">💔</div>
+                <h2 id="endTitle" class="font-display text-3xl sm:text-4xl font-bold neon-title" style="color: var(--accent-pink);">
+                    Koniec Nocy
+                </h2>
+                <p id="endMessage" class="text-xs sm:text-sm" style="color: var(--text-muted);">
+                    Ochrona Cię dogoniła, ale to była niezapomniana noc!
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 w-full">
+                    <div class="rounded-2xl p-3 border border-white/10 bg-black/20">
+                        <div class="text-[11px] uppercase" style="color: var(--text-muted);">Twój Wynik</div>
+                        <div id="finalScore" class="text-2xl font-black" style="color: var(--accent-gold);">0</div>
+                    </div>
+                    <div class="rounded-2xl p-3 border border-white/10 bg-black/20">
+                        <div class="text-[11px] uppercase" style="color: var(--text-muted);">Rekord</div>
+                        <div id="finalHighScore" class="text-2xl font-black" style="color: var(--accent-cyan);">0</div>
+                    </div>
+                </div>
+
+                <button id="restartBtn" class="btn-primary w-full py-3.5 px-6 rounded-2xl font-black text-base tracking-wide cursor-pointer">
+                    ZAGRAJ PONOWNIE
+                </button>
+                <button id="backToMenuBtn" class="btn-secondary w-full py-2.5 px-4 rounded-2xl font-bold text-sm cursor-pointer">
+                    Powrót do menu
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal informacji o autorze i sterowaniu -->
+        <div id="infoModal" class="hidden absolute inset-0 z-50 items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+            <div class="glass-panel rounded-3xl p-6 max-w-sm w-full flex flex-col gap-3 text-sm">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display text-2xl font-bold" style="color: var(--accent-pink);">O grze</h2>
+                    <button id="closeInfoBtn" class="btn-secondary w-8 h-8 rounded-full flex items-center justify-center font-bold cursor-pointer">✕</button>
+                </div>
+                <p style="color: var(--text-muted);">
+                    <strong>ANORA: Noc w Brighton &amp; Vegas</strong> to szybka gra zręcznościowa inspirowana neonowym klimatem filmu „Anora”.
+                </p>
+                <div class="rounded-2xl p-3 border border-white/10 bg-black/20 space-y-1 text-xs">
+                    <div><strong>🖥️ Komputer:</strong> Strzałki (← →) lub klawisze A / D / myszka.</div>
+                    <div><strong>📱 Telefon:</strong> Przeciągaj palcem po ekranie lub użyj przycisków na dole.</div>
+                    <div><strong>🎵 Audio:</strong> Muzyka w tle i efekty dźwiękowe są generowane na żywo (Web Audio API).</div>
+                </div>
+                <div class="pt-2 border-t border-white/15 text-center">
+                    <div class="text-xs" style="color: var(--text-muted);">Autor gry</div>
+                    <div class="font-bold text-base mt-0.5">Damian Kita</div>
+                    <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 btn-primary px-4 py-2 rounded-xl text-xs font-bold">
+                        linktr.ee/kitadamian ↗
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobilne przyciski sterowania (widoczne na ekranach dotykowych / mniejszych) -->
+        <div id="mobileControls" class="hidden absolute bottom-3 left-0 right-0 px-4 justify-between items-center z-20 pointer-events-none">
+            <button id="btnLeft" class="pointer-events-auto btn-secondary w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black opacity-85 active:opacity-100 shadow-lg" aria-label="W lewo">
+                ←
+            </button>
+            <button id="btnRight" class="pointer-events-auto btn-secondary w-16 h-16 rounded-full flex items-center justify-center text-2xl font-black opacity-85 active:opacity-100 shadow-lg" aria-label="W prawo">
+                →
+            </button>
+        </div>
+    </main>
+
+    <!-- Stopka z informacją o autorze -->
+    <footer class="w-full py-1.5 px-3 text-center text-[11px] shrink-0 border-t border-white/10" style="background: var(--bg-secondary); color: var(--text-muted);">
+        Autor: <strong style="color: var(--text-primary);">Damian Kita</strong> •
+        <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80" style="color: var(--accent-pink);">
+            https://linktr.ee/kitadamian
+        </a>
+    </footer>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // --- ELEMENTY DOM ---
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+
+            const startScreen = document.getElementById("startScreen");
+            const gameOverScreen = document.getElementById("gameOverScreen");
+            const choiceModal = document.getElementById("choiceModal");
+            const infoModal = document.getElementById("infoModal");
+
+            const hudStats = document.getElementById("hudStats");
+            const stageBadge = document.getElementById("stageBadge");
+            const scoreVal = document.getElementById("scoreVal");
+            const comboVal = document.getElementById("comboVal");
+            const livesVal = document.getElementById("livesVal");
+            const stageProgressContainer = document.getElementById("stageProgressContainer");
+            const stageNameDisplay = document.getElementById("stageNameDisplay");
+            const stagePercentDisplay = document.getElementById("stagePercentDisplay");
+            const stageProgressBar = document.getElementById("stageProgressBar");
+
+            const highScoreMenu = document.getElementById("highScoreMenu");
+            const finalScore = document.getElementById("finalScore");
+            const finalHighScore = document.getElementById("finalHighScore");
+            const endTitle = document.getElementById("endTitle");
+            const endMessage = document.getElementById("endMessage");
+            const endEmoji = document.getElementById("endEmoji");
+
+            const musicToggleBtn = document.getElementById("musicToggleBtn");
+            const musicIcon = document.getElementById("musicIcon");
+            const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+            const sfxIcon = document.getElementById("sfxIcon");
+            const themeToggleBtn = document.getElementById("themeToggleBtn");
+            const themeIcon = document.getElementById("themeIcon");
+            const infoBtn = document.getElementById("infoBtn");
+            const closeInfoBtn = document.getElementById("closeInfoBtn");
+
+            const startBtn = document.getElementById("startBtn");
+            const restartBtn = document.getElementById("restartBtn");
+            const backToMenuBtn = document.getElementById("backToMenuBtn");
+            const mobileControls = document.getElementById("mobileControls");
+            const btnLeft = document.getElementById("btnLeft");
+            const btnRight = document.getElementById("btnRight");
+
+            const choiceTitle = document.getElementById("choiceTitle");
+            const choiceDesc = document.getElementById("choiceDesc");
+            const choiceBtnA = document.getElementById("choiceBtnA");
+            const choiceBtnB = document.getElementById("choiceBtnB");
+
+            // --- MOTYW CIEMNY / JASNY ---
+            let isDark = true;
+            function applyTheme(dark) {
+                isDark = dark;
+                if (dark) {
+                    document.documentElement.classList.add("dark");
+                    document.documentElement.classList.remove("light");
+                    themeIcon.textContent = "🌙";
+                } else {
+                    document.documentElement.classList.remove("dark");
+                    document.documentElement.classList.add("light");
+                    themeIcon.textContent = "☀️";
+                }
+                localStorage.setItem("anora_theme", dark ? "dark" : "light");
+            }
+            const savedTheme = localStorage.getItem("anora_theme");
+            if (savedTheme) {
+                applyTheme(savedTheme === "dark");
+            } else {
+                const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+                applyTheme(prefersDark !== false);
+            }
+            themeToggleBtn.addEventListener("click", () => {
+                playSfx("click");
+                applyTheme(!isDark);
+            });
+
+            // --- SILNIK AUDIO (Web Audio API) ---
+            let audioCtx = null;
+            let musicEnabled = true;
+            let sfxEnabled = true;
+            let musicTimer = null;
+            let musicStep = 0;
+
+            function ensureAudio() {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === "suspended") {
+                    audioCtx.resume().catch(() => {});
+                }
+            }
+
+            // Klubowa linia basu i melodii w klimacie Brighton / Vegas
+            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
+            const leadNotes = [440, 0, 523.25, 587.33, 659.25, 0, 587.33, 523.25, 440, 0, 392, 440, 523.25, 659.25, 783.99, 0];
+
+            function startMusic() {
+                if (!musicEnabled || musicTimer) return;
+                ensureAudio();
+                if (!audioCtx) return;
+
+                musicTimer = setInterval(() => {
+                    if (!musicEnabled || !audioCtx || audioCtx.state !== "running") return;
+                    const now = audioCtx.currentTime;
+
+                    // Bas
+                    if (musicStep % 2 === 0) {
+                        const bFreq = bassNotes[(musicStep / 2) % bassNotes.length];
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = "sawtooth";
+                        osc.frequency.setValueAtTime(bFreq, now);
+                        gain.gain.setValueAtTime(0.06, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.23);
+                    }
+
+                    // Melodia synth
+                    const lFreq = leadNotes[musicStep % leadNotes.length];
+                    if (lFreq > 0 && gameState === "playing") {
+                        const osc2 = audioCtx.createOscillator();
+                        const gain2 = audioCtx.createGain();
+                        osc2.type = "triangle";
+                        osc2.frequency.setValueAtTime(lFreq, now);
+                        gain2.gain.setValueAtTime(0.035, now);
+                        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                        osc2.connect(gain2);
+                        gain2.connect(audioCtx.destination);
+                        osc2.start(now);
+                        osc2.stop(now + 0.17);
+                    }
+
+                    musicStep++;
+                }, 145);
+            }
+
+            function stopMusic() {
+                if (musicTimer) {
+                    clearInterval(musicTimer);
+                    musicTimer = null;
+                }
+            }
+
+            musicToggleBtn.addEventListener("click", () => {
+                musicEnabled = !musicEnabled;
+                musicIcon.textContent = musicEnabled ? "🎵" : "🔇";
+                if (musicEnabled) {
+                    ensureAudio();
+                    startMusic();
+                    playSfx("click");
+                } else {
+                    stopMusic();
+                }
+            });
+
+            sfxToggleBtn.addEventListener("click", () => {
+                sfxEnabled = !sfxEnabled;
+                sfxIcon.textContent = sfxEnabled ? "🔊" : "🔈";
+                if (sfxEnabled) playSfx("click");
+            });
+
+            function playSfx(type) {
+                if (!sfxEnabled) return;
+                ensureAudio();
+                if (!audioCtx) return;
+                const now = audioCtx.currentTime;
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === "collect") {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(587.33, now);
+                    osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.12);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } else if (type === "hit") {
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.25);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.29);
+                } else if (type === "levelup") {
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } else if (type === "gameover") {
+                    osc.type = "sawtooth";
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.45);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else {
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(420, now);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                }
+            }
+
+            // --- KONFIGURACJA ETAPÓW ---
+            const STAGES = [
+                {
+                    name: "Etap 1: Klub w Brooklynie",
+                    short: "Klub w Brooklynie",
+                    targetScore: 450,
+                    speed: 260,
+                    spawnInterval: 0.72,
+                    bgDark: ["#14041f", "#2c0736"],
+                    bgLight: ["#fff0f6", "#fde2e4"],
+                    goodItems: ["💵", "🍸", "🍾", "👠"],
+                    badItems: ["🕶️", "🚫", "👮"]
+                },
+                {
+                    name: "Etap 2: Szalona Noc w Vegas",
+                    short: "Szalona Noc w Vegas",
+                    targetScore: 1100,
+                    speed: 330,
+                    spawnInterval: 0.60,
+                    bgDark: ["#1c0f00", "#3a1b04"],
+                    bgLight: ["#fff8e1", "#ffecb3"],
+                    goodItems: ["💍", "💎", "🥂", "💰"],
+                    badItems: ["📸", "💌", "⚡"]
+                },
+                {
+                    name: "Etap 3: Pościg w Brighton Beach",
+                    short: "Pościg w Brighton Beach",
+                    targetScore: 2000,
+                    speed: 400,
+                    spawnInterval: 0.50,
+                    bgDark: ["#071726", "#132f4c"],
+                    bgLight: ["#e3f2fd", "#bbdefb"],
+                    goodItems: ["💍", "💵", "🔑", "✨"],
+                    badItems: ["🧥", "🚐", "🧊", "🚨"]
+                }
+            ];
+
+            const CHOICES = [
+                {
+                    title: "Sytuacja pod klubem!",
+                    desc: "Ochroniarz blokuje wyjście. Jak reagujesz?",
+                    a: { text: "Rzuć szampanem (+200 pkt, ryzyko)", score: 200, loseLifeChance: 0.35 },
+                    b: { text: "Uciekaj tylnym wyjściem (+100 pkt)", score: 100, loseLifeChance: 0 }
+                },
+                {
+                    title: "Paparazzi w Vegas!",
+                    desc: "Aparaty błyskają ze wszystkich stron.",
+                    a: { text: "Zapozuj z pierścionkiem (+250 pkt)", score: 250, loseLifeChance: 0.3 },
+                    b: { text: "Wskocz do limuzyny (+120 pkt)", score: 120, loseLifeChance: 0 }
+                },
+                {
+                    title: "Śnieżyca w Brighton Beach!",
+                    desc: "Igor i Toros są coraz bliżej.",
+                    a: { text: "Zaryzykuj skrót przez zaułek (+300 pkt)", score: 300, loseLifeChance: 0.4 },
+                    b: { text: "Biegnij główną aleją (+150 pkt)", score: 150, loseLifeChance: 0 }
+                }
+            ];
+
+            // --- STAN GRY ---
+            let gameState = "menu"; // menu | playing | paused | gameover
+            let width = 800;
+            let height = 600;
+            let score = 0;
+            let highScore = parseInt(localStorage.getItem("anora_highscore") || "0", 10);
+            let lives = 3;
+            let combo = 1;
+            let comboTimer = 0;
+            let stageIndex = 0;
+            let spawnTimer = 0;
+            let shakeTime = 0;
+            let choiceShownAt = new Set();
+
+            const player = {
+                x: 400,
+                y: 500,
+                width: 56,
+                height: 56,
+                vx: 0,
+                speed: 480,
+                invuln: 0
+            };
+
+            let items = [];
+            let particles = [];
+            let bgSnow = [];
+
+            const keys = { left: false, right: false };
+
+            highScoreMenu.textContent = highScore;
+
+            function resizeCanvas() {
+                const parent = canvas.parentElement;
+                width = parent.clientWidth || window.innerWidth;
+                height = parent.clientHeight || window.innerHeight;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                player.y = height - (window.innerWidth < 640 ? 110 : 80);
+                if (player.x < 32) player.x = 32;
+                if (player.x > width - 32) player.x = width - 32;
+
+                // Aktualizacja płatków śniegu / iskier w tle
+                bgSnow = Array.from({ length: 45 }, () => ({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 1.5 + Math.random() * 2.5,
+                    v: 35 + Math.random() * 75
+                }));
+            }
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+
+            // --- STEROWANIE ---
+            window.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+                if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+            });
+            window.addEventListener("keyup", (e) => {
+                if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+                if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+            });
+
+            // Dotyk / mysz na Canvasie
+            let dragging = false;
+            function movePlayerToPointer(clientX) {
+                if (gameState !== "playing") return;
+                const rect = canvas.getBoundingClientRect();
+                const targetX = clientX - rect.left;
+                player.x = Math.max(30, Math.min(width - 30, targetX));
+            }
+
+            canvas.addEventListener("pointerdown", (e) => {
+                dragging = true;
+                movePlayerToPointer(e.clientX);
+            });
+            canvas.addEventListener("pointermove", (e) => {
+                if (dragging && gameState === "playing") {
+                    movePlayerToPointer(e.clientX);
+                }
+            });
+            window.addEventListener("pointerup", () => { dragging = false; });
+
+            // Przyciski mobilne
+            function bindHoldButton(btn, dir) {
+                const start = (e) => { e.preventDefault(); keys[dir] = true; };
+                const end = (e) => { e.preventDefault(); keys[dir] = false; };
+                btn.addEventListener("touchstart", start, { passive: false });
+                btn.addEventListener("touchend", end, { passive: false });
+                btn.addEventListener("mousedown", start);
+                btn.addEventListener("mouseup", end);
+                btn.addEventListener("mouseleave", end);
+            }
+            bindHoldButton(btnLeft, "left");
+            bindHoldButton(btnRight, "right");
+
+            // --- FUNKCJE UI / STANU ---
+            function updateHUD() {
+                scoreVal.textContent = Math.floor(score);
+                comboVal.textContent = `x${combo}`;
+                livesVal.textContent = "💍".repeat(Math.max(0, lives)) || "💔";
+
+                const stage = STAGES[stageIndex];
+                stageBadge.textContent = stage.short;
+                stageNameDisplay.textContent = stage.name;
+
+                const prevTarget = stageIndex === 0 ? 0 : STAGES[stageIndex - 1].targetScore;
+                const progress = Math.min(100, Math.max(0, ((score - prevTarget) / (stage.targetScore - prevTarget)) * 100));
+                stageProgressBar.style.width = `${progress}%`;
+                stagePercentDisplay.textContent = `${Math.floor(progress)}%`;
+            }
+
+            function spawnParticles(x, y, color, count = 12) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 60 + Math.random() * 190;
+                    particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 0.45 + Math.random() * 0.35,
+                        maxLife: 0.8,
+                        size: 3 + Math.random() * 4,
+                        color
+                    });
+                }
+            }
+
+            function startGame() {
+                playSfx("click");
+                ensureAudio();
+                startMusic();
+
+                score = 0;
+                lives = 3;
+                combo = 1;
+                comboTimer = 0;
+                stageIndex = 0;
+                spawnTimer = 0;
+                shakeTime = 0;
+                items = [];
+                particles = [];
+                choiceShownAt.clear();
+                player.x = width / 2;
+                player.invuln = 0;
+
+                gameState = "playing";
+                startScreen.classList.add("hidden");
+                gameOverScreen.classList.add("hidden");
+                gameOverScreen.classList.remove("flex");
+                hudStats.classList.remove("hidden");
+                hudStats.classList.add("flex");
+                stageProgressContainer.classList.remove("hidden");
+                if (window.innerWidth < 768) {
+                    mobileControls.classList.remove("hidden");
+                    mobileControls.classList.add("flex");
+                }
+                updateHUD();
+            }
+
+            function endGame(victory = false) {
+                gameState = "gameover";
+                if (score > highScore) {
+                    highScore = Math.floor(score);
+                    localStorage.setItem("anora_highscore", String(highScore));
+                }
+                highScoreMenu.textContent = highScore;
+                finalScore.textContent = Math.floor(score);
+                finalHighScore.textContent = highScore;
+
+                if (victory) {
+                    playSfx("levelup");
+                    endEmoji.textContent = "👑💍";
+                    endTitle.textContent = "Królowa Nocy!";
+                    endMessage.textContent = "Udało Ci się uciec i zgarnąć fortunę z Brooklynu i Vegas!";
+                } else {
+                    playSfx("gameover");
+                    endEmoji.textContent = "💔";
+                    endTitle.textContent = "Koniec Nocy";
+                    endMessage.textContent = "Ochrona i ludzie oligarchy byli szybsi. Spróbuj jeszcze raz!";
+                }
+
+                gameOverScreen.classList.remove("hidden");
+                gameOverScreen.classList.add("flex");
+                mobileControls.classList.add("hidden");
+                mobileControls.classList.remove("flex");
+            }
+
+            function triggerChoice(stageIdx) {
+                if (choiceShownAt.has(stageIdx)) return;
+                choiceShownAt.add(stageIdx);
+                const c = CHOICES[stageIdx % CHOICES.length];
+                gameState = "paused";
+                choiceTitle.textContent = c.title;
+                choiceDesc.textContent = c.desc;
+                choiceBtnA.textContent = c.a.text;
+                choiceBtnB.textContent = c.b.text;
+
+                choiceModal.classList.remove("hidden");
+                choiceModal.classList.add("flex");
+
+                const resolve = (opt) => {
+                    playSfx("collect");
+                    score += opt.score;
+                    if (opt.loseLifeChance > 0 && Math.random() < opt.loseLifeChance) {
+                        lives = Math.max(1, lives - 1);
+                        shakeTime = 0.25;
+                    } else {
+                        spawnParticles(player.x, player.y, "#ffd166", 20);
+                    }
+                    choiceModal.classList.add("hidden");
+                    choiceModal.classList.remove("flex");
+                    gameState = "playing";
+                    updateHUD();
+                };
+
+                choiceBtnA.onclick = () => resolve(c.a);
+                choiceBtnB.onclick = () => resolve(c.b);
+            }
+
+            startBtn.addEventListener("click", startGame);
+            restartBtn.addEventListener("click", startGame);
+            backToMenuBtn.addEventListener("click", () => {
+                playSfx("click");
+                gameState = "menu";
+                gameOverScreen.classList.add("hidden");
+                gameOverScreen.classList.remove("flex");
+                hudStats.classList.add("hidden");
+                stageProgressContainer.classList.add("hidden");
+                startScreen.classList.remove("hidden");
+            });
+
+            infoBtn.addEventListener("click", () => {
+                playSfx("click");
+                infoModal.classList.remove("hidden");
+                infoModal.classList.add("flex");
+            });
+            closeInfoBtn.addEventListener("click", () => {
+                playSfx("click");
+                infoModal.classList.add("hidden");
+                infoModal.classList.remove("flex");
+            });
+
+            // --- GŁÓWNA PĘTLA GRY ---
+            let lastTime = performance.now();
+
+            function update(dt) {
+                // Tło śnieg / błyski
+                for (const s of bgSnow) {
+                    s.y += s.v * dt * (stageIndex === 2 ? 1.8 : 0.6);
+                    if (s.y > height) {
+                        s.y = -5;
+                        s.x = Math.random() * width;
+                    }
+                }
+
+                if (gameState !== "playing") return;
+
+                const stage = STAGES[stageIndex];
+
+                // Ruch gracza klawiaturą
+                let dir = 0;
+                if (keys.left) dir -= 1;
+                if (keys.right) dir += 1;
+                if (dir !== 0) {
+                    player.x += dir * player.speed * dt;
+                    player.x = Math.max(30, Math.min(width - 30, player.x));
+                }
+
+                if (player.invuln > 0) player.invuln -= dt;
+                if (shakeTime > 0) shakeTime -= dt;
+
+                if (comboTimer > 0) {
+                    comboTimer -= dt;
+                    if (comboTimer <= 0) combo = 1;
+                }
+
+                // Generowanie obiektów
+                spawnTimer -= dt;
+                if (spawnTimer <= 0) {
+                    spawnTimer = stage.spawnInterval * (0.8 + Math.random() * 0.45);
+                    const isGood = Math.random() < 0.62;
+                    const pool = isGood ? stage.goodItems : stage.badItems;
+                    const emoji = pool[Math.floor(Math.random() * pool.length)];
+                    items.push({
+                        x: 32 + Math.random() * (width - 64),
+                        y: -36,
+                        size: 34,
+                        speed: stage.speed * (0.85 + Math.random() * 0.35),
+                        isGood,
+                        emoji,
+                        rot: (Math.random() - 0.5) * 0.4
+                    });
+                }
+
+                // Aktualizacja obiektów i kolizji
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const it = items[i];
+                    it.y += it.speed * dt;
+
+                    const dx = it.x - player.x;
+                    const dy = it.y - player.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist < 42) {
+                        if (it.isGood) {
+                            playSfx("collect");
+                            const pts = 25 * combo;
+                            score += pts;
+                            combo = Math.min(8, combo + 1);
+                            comboTimer = 2.6;
+                            spawnParticles(it.x, it.y, "#ffd166", 12);
+                        } else {
+                            if (player.invuln <= 0) {
+                                playSfx("hit");
+                                lives -= 1;
+                                combo = 1;
+                                player.invuln = 1.0;
+                                shakeTime = 0.28;
+                                spawnParticles(it.x, it.y, "#ff2a85", 16);
+                                if (lives <= 0) {
+                                    items.splice(i, 1);
+                                    updateHUD();
+                                    endGame(false);
+                                    return;
+                                }
+                            }
+                        }
+                        items.splice(i, 1);
+                        updateHUD();
+                        continue;
+                    }
+
+                    if (it.y > height + 50) {
+                        items.splice(i, 1);
+                    }
+                }
+
+                // Cząsteczki
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                // Wybór Ani w połowie etapu
+                const prevTarget = stageIndex === 0 ? 0 : STAGES[stageIndex - 1].targetScore;
+                const midPoint = prevTarget + (stage.targetScore - prevTarget) * 0.55;
+                if (score >= midPoint && !choiceShownAt.has(stageIndex)) {
+                    triggerChoice(stageIndex);
+                }
+
+                // Przejście do kolejnego etapu lub wygrana
+                if (score >= stage.targetScore) {
+                    if (stageIndex < STAGES.length - 1) {
+                        stageIndex += 1;
+                        playSfx("levelup");
+                        spawnParticles(width / 2, height / 2, "#00f0ff", 28);
+                        updateHUD();
+                    } else {
+                        endGame(true);
+                    }
+                }
+            }
+
+            function draw() {
+                ctx.save();
+                if (shakeTime > 0) {
+                    const mag = 8 * (shakeTime / 0.28);
+                    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+                }
+
+                const stage = STAGES[stageIndex];
+                const colors = isDark ? stage.bgDark : stage.bgLight;
+                const grad = ctx.createLinearGradient(0, 0, 0, height);
+                grad.addColorStop(0, colors[0]);
+                grad.addColorStop(1, colors[1]);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Płatki śniegu / neonowe iskry w tle
+                ctx.fillStyle = stageIndex === 2 ? "rgba(255,255,255,0.65)" : (isDark ? "rgba(255,42,133,0.35)" : "rgba(214,26,105,0.22)");
+                for (const s of bgSnow) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Linie perspektywy (neonowa ulica)
+                ctx.strokeStyle = isDark ? "rgba(255, 209, 102, 0.14)" : "rgba(214, 26, 105, 0.12)";
+                ctx.lineWidth = 2;
+                const lanes = 4;
+                for (let i = 1; i < lanes; i++) {
+                    const x = (width / lanes) * i;
+                    ctx.beginPath();
+                    ctx.setLineDash([18, 22]);
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+
+                // Obiekty spadające
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                for (const it of items) {
+                    ctx.save();
+                    ctx.translate(it.x, it.y);
+                    ctx.rotate(it.rot);
+                    ctx.font = `${it.size}px sans-serif`;
+                    ctx.fillText(it.emoji, 0, 0);
+                    ctx.restore();
+                }
+
+                // Gracz (Anora)
+                if (gameState !== "menu") {
+                    ctx.save();
+                    ctx.translate(player.x, player.y);
+                    if (player.invuln > 0 && Math.floor(player.invuln * 12) % 2 === 0) {
+                        ctx.globalAlpha = 0.45;
+                    }
+                    // Neonowa aura
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+                    ctx.fillStyle = "rgba(255, 42, 133, 0.25)";
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = "#ffd166";
+                    ctx.stroke();
+
+                    ctx.font = "34px sans-serif";
+                    ctx.fillText("💃", 0, 2);
+                    ctx.restore();
+                }
+
+                // Cząsteczki
+                for (const p of particles) {
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                ctx.restore();
+            }
+
+            function loop(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            window.onload = function () {
+                resizeCanvas();
+                requestAnimationFrame(loop);
+            };
+        })();
+    </script>
+</body>
+</html>
